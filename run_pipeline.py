@@ -21,11 +21,11 @@ def main():
     eda.run()
     print("    EDA figures in reports/eda/")
 
-    print("2/5 Training and evaluating models (grouped CV, this takes a few minutes) ...")
+    print("2/5 Temporal training: train 2016->19, tune on 2019->22, test on 2022->25 ...")
     train.run()
     cal = calibrate.run()
     print(f"    calibrated: mean risk {cal['test_mean_predicted_calibrated']:.2f} vs actual {cal['test_decline_share']:.2f}, "
-          f"threshold {cal['threshold_from_train_oof']:.2f}")
+          f"threshold {cal['threshold']:.2f}")
 
     print("3/5 SHAP explanations ...")
     _, ai_share = explain.run()
@@ -35,7 +35,7 @@ def main():
     dashboard_data.run()
 
     if "--skip-robustness" not in sys.argv:
-        print("5/5 Placebo, robustness and out-of-time tests (~8 min) ...")
+        print("5/5 Placebo, robustness and training-window tests ...")
         robustness.run()
     print(f"Done in {(time.time() - t0) / 60:.1f} min. Results in reports/, dashboard: streamlit run app/dashboard.py")
 

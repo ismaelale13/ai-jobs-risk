@@ -11,7 +11,7 @@ from src import config as C
 from src.build_dataset import impute_by_soc_hierarchy
 from src.load import load_eloundou, load_oews, load_onet
 
-TOP_CODED_WAGE = {2016: 208000.0, 2019: 208000.0, 2022: 239200.0, 2025: 239200.0}
+TOP_CODED_WAGE = {2013: 187200.0, 2016: 208000.0, 2019: 208000.0, 2022: 239200.0, 2025: 239200.0}
 
 NUMERIC = ["log_emp", "log_wage", "lq", "jobs_1000", "rse", "log_area_emp", "nonmetro", "job_zone",
            "prior_local", "has_prior", "prior_national"] + list(C.WORK_ACTIVITIES.values())

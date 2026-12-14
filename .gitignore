@@ -5,3 +5,6 @@ __pycache__/
 .venv/
 data/processed/shap_values.parquet
 data/processed/scored.parquet
+data/processed/period_*.parquet
+data/processed/train_oof.parquet
+data/processed/valid_scored.parquet

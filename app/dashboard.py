@@ -36,6 +36,15 @@ LABELS = {
     "wa_public": "Working directly with the public",
     "wa_managing": "Managing subordinates",
     "major_group": "Occupation group",
+    "log_emp": "Employment size (2022)",
+    "log_wage": "Median wage (2022)",
+    "lq": "Local concentration of the job",
+    "jobs_1000": "Jobs per 1,000 in the area",
+    "rse": "Survey uncertainty of the estimate",
+    "log_area_emp": "Size of the metro area",
+    "prior_local": "Local trend 2019–2022",
+    "has_prior": "Local trend available",
+    "prior_national": "National trend 2019–2022",
     "ai_gpt4_alpha": "AI exposure (GPT-4, narrow)",
     "ai_gpt4_beta": "AI exposure (GPT-4, main)",
     "ai_gpt4_gamma": "AI exposure (GPT-4, broad)",
@@ -56,7 +65,10 @@ def load():
 
 
 df, metrics, coords = load()
-THR = metrics.get("calibration", {}).get("threshold_from_train_oof", 0.5)  # decision threshold
+THR = metrics.get("calibration", {}).get("threshold", 0.5)  # decision threshold
+auc = metrics["calibration"]["test_roc_auc"]
+model_note = (f"Model: LightGBM trained only on 2016→2019 changes, tested on 2022→2025 (ROC-AUC {auc:.2f}). "
+              "Full evaluation in the project report.")
 shap_cols = [c for c in df.columns if c.startswith("shap_")]
 
 
@@ -73,10 +85,10 @@ def risk_band(p):
 st.title("Which Jobs Are at Risk?")
 st.caption("An early-warning model for local employment decline: predicted risk that employment in an "
            "occupation and U.S. metro area falls by more than 5% from May 2022 to May 2025, using only "
-           "information available in 2022. The model also tests whether AI exposure scores improve the "
-           "prediction. Data: BLS OEWS, O*NET 30.3, Eloundou et al. (2024).")
+           "information available in 2022. The model learned from the 2016→2019 period and never saw "
+           "2022→2025 outcomes. Data: BLS OEWS, O*NET 30.3, Eloundou et al. (2024).")
 
-tab_pair, tab_map, tab_rank, tab_model = st.tabs(["Occupation × metro", "Map", "Rankings", "Model"])
+tab_pair, tab_map = st.tabs(["Occupation × metro", "Map"])
 
 with tab_pair:
     c1, c2 = st.columns(2)
@@ -99,8 +111,8 @@ with tab_pair:
     hit = (row["risk"] >= THR) == (row["decline"] == 1)
     m4.metric("What actually happened", actual, "model correct" if hit else "model wrong",
               delta_color="normal" if hit else "inverse")
-    st.caption("Out-of-sample prediction: " + ("this occupation is in the held-out test set."
-               if row["in_test_set"] else "out-of-fold prediction (the model did not see this occupation)."))
+    if not row["seen_in_training"]:
+        st.caption("This occupation code did not exist in the 2016–2019 training data (SOC 2018 revision).")
 
     left, right = st.columns([3, 2])
     with left:
@@ -181,63 +193,4 @@ with tab_map:
                "Bubble size = employment in 2022. Metro areas are placed at their principal city; "
                "nonmetropolitan areas and Puerto Rico are not shown on the map.")
 
-with tab_rank:
-    st.subheader("Occupations by average predicted risk")
-    occ_rank = (df.groupby(["OCC_TITLE"])
-                .agg(metros=("AREA", "size"), avg_risk=("risk", "mean"),
-                     ai_exposure=("ai_gpt4_beta", "first"), actual_decline_share=("decline", "mean"))
-                .query("metros >= 20").sort_values("avg_risk", ascending=False))
-    occ_rank.index.name = "Occupation"
-    occ_rank = occ_rank.rename(columns={"metros": "Metros", "avg_risk": "Avg. risk",
-                                        "ai_exposure": "AI exposure", "actual_decline_share": "Actually fell"})
-    fmt = {"Avg. risk": "{:.0%}", "Actually fell": "{:.0%}", "AI exposure": "{:.2f}"}
-    st.markdown("**Highest risk**")
-    st.dataframe(occ_rank.head(15).style.format(fmt), width="stretch")
-    st.markdown("**Lowest risk**")
-    st.dataframe(occ_rank.tail(15).iloc[::-1].style.format(fmt), width="stretch")
-    st.caption("Only occupations observed in at least 20 metro areas.")
-
-with tab_model:
-    st.subheader("Model performance on the held-out test set")
-    res = pd.DataFrame(metrics["results"])[["model", "features", "cv_roc_auc", "roc_auc", "pr_auc", "f1", "accuracy"]]
-    st.dataframe(res.style.format({c: "{:.3f}" for c in res.columns[2:]}), hide_index=True,
-                 width="stretch")
-    g, lo, hi = metrics["lgbm_auc_gain_from_ai"]
-    st.write(f"Adding AI exposure to LightGBM changes test ROC-AUC by **{g:+.3f}** "
-             f"(95% bootstrap CI {lo:+.3f} to {hi:+.3f}).")
-    g2, lo2, hi2 = metrics["lgbm_vs_logreg_auc_gain"]
-    st.write(f"LightGBM vs. logistic regression: **{g2:+.3f}** ROC-AUC (95% CI {lo2:+.3f} to {hi2:+.3f}).")
-    cal = metrics.get("calibration")
-    if cal:
-        st.write(f"Calibration (Platt scaling on training out-of-fold predictions): mean predicted risk on the "
-                 f"test set {cal['test_mean_predicted_raw']:.0%} → {cal['test_mean_predicted_calibrated']:.0%} "
-                 f"(actual {cal['test_decline_share']:.0%}); Brier score {cal['test_brier_raw']:.3f} → "
-                 f"{cal['test_brier_calibrated']:.3f}. Decision threshold {cal['threshold_from_train_oof']:.0%}: "
-                 f"accuracy {cal['test_accuracy_at_threshold']:.0%}, F1 {cal['test_f1_at_threshold']:.3f}.")
-        if (REPORTS / "calibration.png").exists():
-            st.image(str(REPORTS / "calibration.png"), width=420)
-    rob_dir = REPORTS / "robustness"
-    if (rob_dir / "placebo.csv").exists():
-        st.subheader("Validation: placebo, robustness, out-of-time")
-        plac = pd.read_csv(rob_dir / "placebo.csv")
-        st.markdown("**Placebo test.** Does AI exposure improve the prediction before ChatGPT as well?")
-        st.dataframe(plac[["period", "auc_without_ai", "auc_with_ai", "gain", "ci_low", "ci_high"]]
-                     .style.format({c: "{:+.3f}" if c in ("gain", "ci_low", "ci_high") else "{:.3f}"
-                                    for c in ["auc_without_ai", "auc_with_ai", "gain", "ci_low", "ci_high"]}),
-                     hide_index=True, width="stretch")
-        st.markdown("**Robustness checks** (2022→2025, AUC gain from adding AI features).")
-        rob = pd.read_csv(rob_dir / "robustness_checks.csv")
-        st.dataframe(rob[["check", "auc_without_ai", "auc_with_ai", "gain", "ci_low", "ci_high"]]
-                     .style.format({c: "{:+.3f}" if c in ("gain", "ci_low", "ci_high") else "{:.3f}"
-                                    for c in ["auc_without_ai", "auc_with_ai", "gain", "ci_low", "ci_high"]}),
-                     hide_index=True, width="stretch")
-        st.markdown("**Out-of-time test.** Trained only on 2019→2022, evaluated on 2022→2025.")
-        oot = pd.read_csv(rob_dir / "out_of_time.csv")
-        st.dataframe(oot[["model", "auc_in_period_cv", "auc_out_of_time", "auc_out_of_time_test_occupations"]]
-                     .style.format({c: "{:.3f}" for c in ["auc_in_period_cv", "auc_out_of_time",
-                                                          "auc_out_of_time_test_occupations"]}),
-                     hide_index=True, width="stretch")
-        if (rob_dir / "robustness_summary.png").exists():
-            st.image(str(rob_dir / "robustness_summary.png"))
-    st.caption(f"Test set: {metrics['n_test_occupations']} occupations never seen in training "
-               f"({metrics['n_test_rows']:,} occupation × metro rows).")
+st.caption(model_note)
