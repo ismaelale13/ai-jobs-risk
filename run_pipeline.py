@@ -7,7 +7,7 @@ import json
 import sys
 import time
 
-from src import build_dataset, calibrate, dashboard_data, eda, explain, robustness, train
+from src import ablation, build_dataset, calibrate, dashboard_data, eda, explain, robustness, train
 from src import config as C
 
 
@@ -37,6 +37,8 @@ def main():
     if "--skip-robustness" not in sys.argv:
         print("5/5 Placebo, robustness and training-window tests ...")
         robustness.run()
+        print("    Feature-group ablation ...")
+        ablation.run()
     print(f"Done in {(time.time() - t0) / 60:.1f} min. Results in reports/, dashboard: streamlit run app/dashboard.py")
 
 

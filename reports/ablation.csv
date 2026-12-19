@@ -1,0 +1,8 @@
+model,n_features,test_auc,ci_low,ci_high
+all features,29,0.6619,0.6491,0.6749
+without local market,22,0.6312,0.6178,0.6445
+without trends,26,0.653,0.6397,0.6677
+without task content (O*NET),16,0.656,0.6426,0.6691
+without occupation group,28,0.6565,0.6428,0.6704
+without AI exposure,24,0.6582,0.6454,0.6719
+only trends + location quotient,4,0.6175,0.6006,0.6317

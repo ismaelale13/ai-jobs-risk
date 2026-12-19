@@ -1,7 +1,7 @@
 """Build the modelling table for any period t0 -> t1 with the same feature definitions.
 
-Used by the robustness module for the pre-ChatGPT placebo period (2019 -> 2022) and for the
-out-of-time test (train on 2019 -> 2022, predict 2022 -> 2025). Features are measured at t0,
+Used for the temporal design (train 2016 -> 2019, validation 2019 -> 2022, test 2022 -> 2025) and
+by the robustness and ablation modules. Features are measured at t0,
 the prior trend runs from t_prev to t0, the target compares t1 with t0.
 """
 import numpy as np

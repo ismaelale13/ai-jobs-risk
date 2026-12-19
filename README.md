@@ -72,7 +72,7 @@ downloads (`oesm13all.zip`, `oesm16all.zip`, `oesm19all.zip`, `oesm22all.zip`, `
 | 4 | `src/calibrate.py` | Platt scaling on out-of-fold predictions of the training period; decision threshold; reliability diagram; error analysis |
 | 5 | `src/explain.py` | SHAP values, global importance and plots |
 | 6 | `src/dashboard_data.py`, `src/geo.py` | Compact table and metro coordinates for the dashboard |
-| 7 | `src/robustness.py` | Placebo test (AI gain on 2019→2022 vs. 2022→2025), robustness checks (decline thresholds, single AI measures, employment weighting, without O\*NET), training-window comparison → `reports/robustness/` |
+| 7 | `src/robustness.py` | Placebo test (AI gain on 2019→2022 vs. 2022→2025), robustness checks (decline thresholds, single AI measures, employment weighting, without O\*NET), training-window comparison → `reports/robustness/`; `src/ablation.py`: feature-group ablation → `reports/ablation.csv` |
 | – | `app/dashboard.py` | Streamlit app (two views: occupation × metro with SHAP reasons, and a map) |
 
 Missing occupation scores (mostly "All Other" and aggregated OEWS codes) are imputed with the mean of
